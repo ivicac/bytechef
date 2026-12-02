@@ -29,6 +29,7 @@ import com.bytechef.component.definition.Context;
 import com.bytechef.component.definition.Parameters;
 import com.bytechef.component.google.calendar.util.GoogleCalendarUtils;
 import com.bytechef.google.commons.GoogleServices;
+import com.google.api.client.googleapis.json.GoogleJsonResponseException;
 import com.google.api.services.calendar.Calendar;
 import java.io.IOException;
 
@@ -61,6 +62,11 @@ public class GoogleCalendarDeleteEventAction {
             calendar.events()
                 .delete(inputParameters.getRequiredString(CALENDAR_ID), inputParameters.getRequiredString(EVENT_ID))
                 .execute();
+        } catch (GoogleJsonResponseException e) {
+            // 404/410: the event is already gone, which is the state a delete aims for.
+            if (e.getStatusCode() != 404 && e.getStatusCode() != 410) {
+                throw translateGoogleIOException(e);
+            }
         } catch (IOException e) {
             throw translateGoogleIOException(e);
         }
